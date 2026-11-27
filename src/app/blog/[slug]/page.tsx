@@ -6,27 +6,40 @@ import ReactMarkdown from "react-markdown";
 import { db as prisma } from "@/lib/db";
 import { User, Calendar, ArrowRight, FolderTree, Folder } from "lucide-react";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 type Props = {
   params: Promise<{ slug: string }>;
 };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
-  const post = await prisma.post.findUnique({
+const fetchPostBySlug = (slug: string) =>
+  prisma.post.findUnique({
     where: { slug },
     include: { author: true },
   });
 
+type PostWithAuthor = Awaited<ReturnType<typeof fetchPostBySlug>>;
+
+function normalizeCanonical(url: string | null | undefined, slug: string): string {
+  const raw = url || `https://watnidea.com/blog/${slug}`;
+  return raw.replace("https://www.watnidea.com", "https://watnidea.com");
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+
+  const post = await fetchPostBySlug(slug).catch(() => null);
+
   if (!post || post.status !== "PUBLISHED") {
-    return { title: "Article Not Found | Watnidea" };
+    return {
+      title: "Insights & Blog | Watnidea",
+      alternates: { canonical: `https://watnidea.com/blog/${slug}` },
+    };
   }
 
   const title = post.metaTitle || post.title;
   const description = post.metaDescription || post.excerpt || "";
-  // FIXED: Removed www from the fallback canonical URL
-  const canonical = post.canonicalUrl || `https://watnidea.com/blog/${post.slug}`;
+  const canonical = normalizeCanonical(post.canonicalUrl, post.slug);
   const ogImg = post.ogImage || post.coverImage || undefined;
 
   return {
@@ -68,40 +81,56 @@ export default async function SingleBlogPostPage({ params }: Props) {
     else redirect(redirectRule.targetPath);
   }
 
-  const post = await prisma.post.findUnique({
-    where: { slug },
-    include: { author: true },
-  });
+  let post: PostWithAuthor = null;
+  let dbUnavailable = false;
+
+  try {
+    post = await fetchPostBySlug(slug);
+  } catch (err) {
+    console.error("Blog post DB fetch failed:", err);
+    dbUnavailable = true;
+  }
+
+  if (dbUnavailable) {
+    return (
+      <div className="bg-[#FFF7E9] text-[#111111] min-h-screen pt-32 pb-20 px-4 md:px-8">
+        <div className="max-w-xl mx-auto p-12 rounded-3xl border border-[rgba(17,17,17,0.10)] bg-white text-center space-y-5 shadow-sm">
+          <h1 className="text-2xl font-editorial font-bold text-[#111111]">
+            Article temporarily unavailable
+          </h1>
+          <p className="text-sm text-[#5D5A54]">
+            Our blog archive is undergoing brief maintenance. Please check back shortly.
+          </p>
+          <Link
+            href="/blog"
+            className="inline-block px-6 py-3 rounded-full bg-[#F13D32] text-white text-sm font-semibold shadow-md"
+          >
+            Back to Blog →
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (!post || post.status !== "PUBLISHED") {
-    await prisma.brokenLinkLog
-      .upsert({
-        where: { path: `/blog/${slug}` },
-        update: { hits: { increment: 1 }, lastHitAt: new Date() },
-        create: { path: `/blog/${slug}`, hits: 1 },
-      })
-      .catch(() => {});
     notFound();
   }
 
-  await prisma.post
-    .update({
-      where: { id: post.id },
-      data: { views: { increment: 1 } },
-    })
-    .catch(() => {});
-
   // Fetch recent blogs & categories for the sidebar
   const [recentPosts, allPublishedPosts] = await Promise.all([
-    prisma.post.findMany({
-      where: { status: "PUBLISHED", published: true, id: { not: post.id } },
-      take: 4,
-      orderBy: { createdAt: "desc" },
-    }),
-    prisma.post.findMany({
-      where: { status: "PUBLISHED", published: true },
-      select: { category: true },
-    }),
+    prisma.post
+      .findMany({
+        where: { status: "PUBLISHED", published: true, id: { not: post.id } },
+        take: 4,
+        orderBy: { createdAt: "desc" },
+      })
+      .catch(() => []),
+    prisma.post
+      .findMany({
+        where: { status: "PUBLISHED", published: true },
+        select: { category: true },
+      })
+      .catch(() => []),
   ]);
 
   const categoryCounts: Record<string, number> = {};
@@ -117,6 +146,8 @@ export default async function SingleBlogPostPage({ params }: Props) {
     year: "numeric",
   });
 
+  const canonicalUrl = normalizeCanonical(post.canonicalUrl, post.slug);
+
   const articleSchema = {
     "@context": "https://schema.org",
     "@type": post.schemaType || "BlogPosting",
@@ -127,8 +158,7 @@ export default async function SingleBlogPostPage({ params }: Props) {
     dateModified: post.updatedAt.toISOString(),
     author: { "@type": "Person", name: post.author?.name || "Watnidea Team" },
     publisher: { "@type": "Organization", name: "Watnidea", url: "https://watnidea.com" },
-    // FIXED: Removed www from the schema markup
-    mainEntityOfPage: { "@type": "WebPage", "@id": post.canonicalUrl || `https://watnidea.com/blog/${post.slug}` },
+    mainEntityOfPage: { "@type": "WebPage", "@id": canonicalUrl },
   };
 
   return (
@@ -211,7 +241,6 @@ export default async function SingleBlogPostPage({ params }: Props) {
 
           {/* SIDEBAR: Recent Blogs, Categories & CTA */}
           <aside className="lg:col-span-4 space-y-8 sticky top-24">
-            
             {/* Recent Blogs */}
             <div className="bg-white rounded-3xl border border-[rgba(17,17,17,0.10)] p-6 shadow-sm space-y-6">
               <h3 className="text-xl font-editorial font-bold text-[#111111] border-b border-[rgba(17,17,17,0.08)] pb-3">
@@ -289,7 +318,7 @@ export default async function SingleBlogPostPage({ params }: Props) {
             {/* Need Help? CTA Card */}
             <div className="rounded-3xl bg-gradient-to-br from-[#111111] to-[#222222] text-white p-8 shadow-xl relative overflow-hidden space-y-6 border border-[rgba(255,255,255,0.1)]">
               <div className="absolute -right-10 -bottom-10 w-40 h-40 bg-[#F13D32]/20 rounded-full blur-3xl pointer-events-none" />
-              
+
               <div className="space-y-2 relative z-10">
                 <h3 className="text-2xl font-editorial font-bold">Need Help?</h3>
                 <p className="text-sm text-neutral-300 leading-relaxed">
@@ -304,7 +333,6 @@ export default async function SingleBlogPostPage({ params }: Props) {
                 Contact Us <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
-
           </aside>
         </div>
       </div>

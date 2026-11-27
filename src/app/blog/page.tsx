@@ -1,17 +1,38 @@
 import React from "react";
 import Link from "next/link";
 import { Metadata } from "next";
+import { unstable_cache } from "next/cache";
 import { db as prisma } from "@/lib/db";
 import { User, Calendar, FolderTree, ArrowRight } from "lucide-react";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 type Props = {
   searchParams: Promise<{ category?: string }>;
 };
 
+const getCachedGlobalSeo = unstable_cache(
+  async () => {
+    return prisma.globalSeoConfig.findUnique({ where: { id: "default" } });
+  },
+  ["blog-global-seo"],
+  { revalidate: 3600 }
+);
+
+const getCachedPublishedPosts = unstable_cache(
+  async () => {
+    return prisma.post.findMany({
+      where: { status: "PUBLISHED", published: true },
+      include: { author: true },
+      orderBy: [{ createdAt: "desc" }],
+    });
+  },
+  ["blog-published-posts"],
+  { revalidate: 3600 }
+);
+
 export async function generateMetadata(): Promise<Metadata> {
-  const globalSeo = await prisma.globalSeoConfig.findUnique({ where: { id: "default" } }).catch(() => null);
+  const globalSeo = await getCachedGlobalSeo().catch(() => null);
 
   return {
     title: globalSeo?.defaultMetaTitle || "Insights & Blog | Watnidea",
@@ -19,14 +40,14 @@ export async function generateMetadata(): Promise<Metadata> {
       globalSeo?.defaultMetaDesc ||
       "Explore the latest digital strategy, web engineering, branding, and SEO insights from Watnidea.",
     alternates: {
-      canonical: "https://watnidea.com/blog", // FIXED: Removed www
+      canonical: "https://watnidea.com/blog",
     },
     openGraph: {
       title: globalSeo?.defaultMetaTitle || "Insights & Blog | Watnidea",
       description:
         globalSeo?.defaultMetaDesc ||
         "Explore the latest digital strategy, web engineering, branding, and SEO insights from Watnidea.",
-      url: "https://watnidea.com/blog", // FIXED: Removed www
+      url: "https://watnidea.com/blog",
       type: "website",
     },
   };
@@ -35,17 +56,15 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function BlogIndexPage({ searchParams }: Props) {
   const { category } = await searchParams;
 
-  await prisma.post
-    .updateMany({
-      where: { status: "SCHEDULED", scheduledAt: { lte: new Date() } },
-      data: { status: "PUBLISHED", published: true },
-    })
-    .catch(() => {});
+  let allPublishedPosts: Awaited<ReturnType<typeof getCachedPublishedPosts>> = [];
+  let dbUnavailable = false;
 
-  const allPublishedPosts = await prisma.post.findMany({
-    where: { status: "PUBLISHED", published: true },
-    select: { category: true },
-  });
+  try {
+    allPublishedPosts = await getCachedPublishedPosts();
+  } catch (err) {
+    console.error("Blog index DB fetch failed:", err);
+    dbUnavailable = true;
+  }
 
   const categoryCounts: Record<string, number> = {};
   allPublishedPosts.forEach((p) => {
@@ -54,15 +73,9 @@ export default async function BlogIndexPage({ searchParams }: Props) {
   });
   const categories = Object.keys(categoryCounts);
 
-  const posts = await prisma.post.findMany({
-    where: {
-      status: "PUBLISHED",
-      published: true,
-      ...(category ? { category } : {}),
-    },
-    include: { author: true },
-    orderBy: [{ createdAt: "desc" }],
-  });
+  const posts = category
+    ? allPublishedPosts.filter((p) => (p.category || "General") === category)
+    : allPublishedPosts;
 
   return (
     <main className="pt-28 pb-20 px-4 md:px-8 w-full bg-[#FFF7E9] text-[#111111]">
@@ -81,7 +94,6 @@ export default async function BlogIndexPage({ searchParams }: Props) {
 
         {/* PERFECT 2-COLUMN LAYOUT: 3-Column Cards on Left (9 cols) + Sidebar on Right (3 cols) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
           {/* LEFT: 3-Column Blog Cards Grid */}
           <div className="lg:col-span-9 space-y-6">
             {category && (
@@ -95,7 +107,22 @@ export default async function BlogIndexPage({ searchParams }: Props) {
               </div>
             )}
 
-            {posts.length === 0 ? (
+            {dbUnavailable ? (
+              <div className="p-12 rounded-3xl border border-[rgba(17,17,17,0.10)] bg-white text-center space-y-5 shadow-sm">
+                <p className="text-[#111111] text-xl font-editorial font-bold">
+                  Our articles are temporarily refreshing.
+                </p>
+                <p className="text-[#5D5A54] text-sm max-w-md mx-auto">
+                  We&apos;re performing brief maintenance on our blog archive. Please check back shortly or reach out directly.
+                </p>
+                <Link
+                  href="/book-strategy-call"
+                  className="inline-block px-6 py-3 rounded-full bg-[#F13D32] text-white text-sm font-semibold shadow-md"
+                >
+                  Book a Strategy Call →
+                </Link>
+              </div>
+            ) : posts.length === 0 ? (
               <div className="p-12 rounded-3xl border border-[rgba(17,17,17,0.10)] bg-white text-center space-y-5 shadow-sm">
                 <p className="text-[#5D5A54] text-lg">No articles found in this category.</p>
                 <Link
@@ -177,7 +204,6 @@ export default async function BlogIndexPage({ searchParams }: Props) {
 
           {/* RIGHT: Categories & CTA Sidebar */}
           <aside className="lg:col-span-3 space-y-6 sticky top-24">
-            
             {/* Categories Widget */}
             <div className="bg-white rounded-3xl border border-[rgba(17,17,17,0.10)] p-6 shadow-sm space-y-5">
               <h3 className="text-lg font-editorial font-bold text-[#111111] border-b border-[rgba(17,17,17,0.08)] pb-3 flex items-center gap-2">
@@ -221,7 +247,7 @@ export default async function BlogIndexPage({ searchParams }: Props) {
             {/* Need Help? CTA Card */}
             <div className="rounded-3xl bg-gradient-to-br from-[#111111] to-[#222222] text-white p-6 shadow-xl relative overflow-hidden space-y-5 border border-[rgba(255,255,255,0.1)]">
               <div className="absolute -right-10 -bottom-10 w-32 h-32 bg-[#F13D32]/20 rounded-full blur-3xl pointer-events-none" />
-              
+
               <div className="space-y-1.5 relative z-10">
                 <h3 className="text-xl font-editorial font-bold">Need Help?</h3>
                 <p className="text-xs text-neutral-300 leading-relaxed">
@@ -236,9 +262,7 @@ export default async function BlogIndexPage({ searchParams }: Props) {
                 Contact Us <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
-
           </aside>
-
         </div>
       </div>
     </main>

@@ -20,12 +20,6 @@ const schema = z.object({
   company: z.string().max(0).optional().or(z.literal('')),
 })
 
-/* ------------------------------------------------------------------ *
- * Simple in-memory rate limiter (per-IP).
- * 5 submissions per 10 minutes per IP. Enough for real visitors,
- * blocks brute-force spam. Resets on server restart (acceptable for
- * a low-traffic agency site; for higher volume use Upstash/Redis).
- * ------------------------------------------------------------------ */
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000 // 10 minutes
 const RATE_LIMIT_MAX = 5
 const rateMap = new Map<string, { count: number; firstAt: number }>()
@@ -54,7 +48,6 @@ function getClientIP(req: NextRequest): string {
 }
 
 export async function POST(req: NextRequest) {
-  // Rate limit check
   const ip = getClientIP(req)
   const rl = rateLimit(ip)
   if (!rl.ok) {
@@ -67,7 +60,6 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  // Parse body — supports both JSON (JS fetch) and form-encoded (no-JS POST).
   let json: unknown
   const contentType = req.headers.get('content-type') || ''
   if (contentType.includes('application/json')) {
@@ -77,7 +69,6 @@ export async function POST(req: NextRequest) {
       return badRequest(req, 'Invalid request')
     }
   } else {
-    // form-encoded (no-JS fallback) — Next.js parses FormData
     try {
       const fd = await req.formData()
       json = Object.fromEntries(fd.entries())
@@ -97,13 +88,15 @@ export async function POST(req: NextRequest) {
 
   const d = parsed.data
 
-  // Honeypot tripped — pretend success so bots go away, but do nothing.
+  // Honeypot tripped — pretend success so bots go away.
   if (d.company && d.company.length > 0) {
     return acceptsRedirect(req)
       ? NextResponse.redirect(new URL('/book-strategy-call?status=success', req.url))
       : NextResponse.json({ ok: true })
   }
 
+  // 1. Try saving to the database (non-blocking if Neon is paused/down)
+  let dbSaved = false
   try {
     await db.strategyCallSubmission.create({
       data: {
@@ -118,26 +111,19 @@ export async function POST(req: NextRequest) {
         preferredTime: d.preferredTime || null,
       },
     })
+    dbSaved = true
   } catch (err) {
-    // Persistence failed — never fake a success message.
-    console.error('strategy-call submission failed', err)
-    if (acceptsRedirect(req)) {
-      return NextResponse.redirect(new URL('/book-strategy-call?status=error', req.url))
-    }
-    return NextResponse.json(
-      { ok: false, error: 'We could not save your request. Please email us directly at ' + site.email },
-      { status: 500 },
-    )
+    console.error('strategy-call DB save failed (continuing to email):', err)
   }
 
-  // Optional email notification — only if configured.
-  // If no provider is configured, the submission is still stored safely.
-  const notifyEmail = process.env.STRATEGY_CALL_NOTIFY_EMAIL
+  // 2. Send email notification via Resend
+  let emailSent = false
+  const notifyEmail = process.env.STRATEGY_CALL_NOTIFY_EMAIL || site.email
   if (notifyEmail && process.env.RESEND_API_KEY) {
     try {
       const { Resend } = await import('resend')
       const resend = new Resend(process.env.RESEND_API_KEY)
-      await resend.emails.send({
+      const { error } = await resend.emails.send({
         from: process.env.RESEND_FROM || 'watNidea <onboarding@resend.dev>',
         to: notifyEmail,
         subject: `New strategy call request — ${d.business}`,
@@ -151,34 +137,40 @@ export async function POST(req: NextRequest) {
           `Phone: ${d.phone || '—'}`,
           `Budget: ${d.budget || '—'}`,
           `Preferred time: ${d.preferredTime || '—'}`,
+          `DB saved: ${dbSaved ? 'Yes' : 'No (DB temporarily unavailable)'}`,
           '',
           'Message:',
           d.message,
         ].join('\n'),
       })
+      if (error) {
+        console.error('strategy-call Resend API error:', error)
+      } else {
+        emailSent = true
+      }
     } catch (err) {
-      // Email delivery failure must NOT mask a successful DB save.
-      console.error('strategy-call notification email failed', err)
+      console.error('strategy-call notification email failed:', err)
     }
   }
 
-  // No-JS fallback: redirect back with success status.
+  // Fail only if BOTH database and email delivery failed
+  if (!dbSaved && !emailSent) {
+    if (acceptsRedirect(req)) {
+      return NextResponse.redirect(new URL('/book-strategy-call?status=error', req.url))
+    }
+    return NextResponse.json(
+      { ok: false, error: 'We could not save your request. Please email us directly at ' + site.email },
+      { status: 500 },
+    )
+  }
+
   if (acceptsRedirect(req)) {
     return NextResponse.redirect(new URL('/book-strategy-call?status=success', req.url))
   }
   return NextResponse.json({ ok: true })
 }
 
-/* ------------------------------------------------------------------ *
- * Helpers for the no-JS form-POST fallback.
- * When JS is disabled, the browser POSTs the form natively (HTML form
- * submission). In that case we respond with a redirect back to the
- * booking page with a ?status= query param so the page can show the
- * right message. When JS is enabled (fetch), we return JSON.
- * ------------------------------------------------------------------ */
 function acceptsRedirect(req: NextRequest): boolean {
-  // fetch requests send `application/json` in Accept; native form POSTs
-  // send `text/html`. Use that to distinguish.
   const accept = req.headers.get('accept') || ''
   return accept.includes('text/html') && !accept.includes('application/json')
 }
