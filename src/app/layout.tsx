@@ -4,6 +4,7 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { site } from "@/lib/siteContent";
 import ClientLayoutWrapper from "@/components/ClientLayoutWrapper";
+import { GAClickTracker } from '@/components/analytics/ga-click-tracker'
 
 const poppins = Poppins({
   variable: "--font-geist-sans",
@@ -104,6 +105,7 @@ export default function RootLayout({
       <body
         className={`${poppins.variable} ${playfair.variable} antialiased bg-[var(--wn-bg)] text-[var(--wn-fg)] overflow-x-hidden`}
       >
+        <GAClickTracker />
         <ClientLayoutWrapper>{children}</ClientLayoutWrapper>
         <Toaster />
         <script

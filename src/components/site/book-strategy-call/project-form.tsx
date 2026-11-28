@@ -1,41 +1,11 @@
 'use client'
 
 /**
- * ProjectForm — the project enquiry form for /book-strategy-call.
+- ProjectForm — the project enquiry form for /book-strategy-call.
  *
- * Secure POST-based delivery to /api/strategy-call (JSON via fetch when JS
- * is enabled; native form-POST fallback when JS is disabled). Lead data
- * never appears in URLs.
- *
- * Fields (per brief):
- *   - name (required)
- *   - business (required)
- *   - email (required)
- *   - phone (optional)
- *   - projectType (required select)
- *   - message (required textarea)
- *
- * Removed per brief: budget, preferredTime, website.
- *
- * Accessibility:
- *   - Visible labels via FormField (not placeholder-as-label).
- *   - aria-invalid on invalid fields.
- *   - aria-describedby linking errors.
- *   - role="alert" for field errors.
- *   - aria-live for form status.
- *   - Focus moves to status message after submission.
- *   - All interactive elements min-h-[44px].
- *   - Honeypot: aria-hidden wrapper, tabindex=-1, autocomplete=off,
- *     positioned off-screen (NOT display:none).
- *
- * Security:
- *   - Client + server validation (zod on both sides).
- *   - Honeypot field (company) — bots fill it, real users do not.
- *   - Rate limiting handled server-side.
- *   - No analytics on submitted details.
- *   - No console logging of PII.
- *   - Secrets/destination addresses stay server-side.
- *   - Success shown ONLY after confirmed DB delivery.
+- Secure POST-based delivery to /api/strategy-call (JSON via fetch when JS
+- is enabled; native form-POST fallback when JS is disabled). Lead data
+- never appears in URLs.
  */
 
 import { useState, useRef, useEffect } from 'react'
@@ -44,6 +14,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Mail, Check, RefreshCw, ArrowUpRight } from 'lucide-react'
+import { trackGAEvent } from '@/lib/ga'
 import {
   Section,
   Container,
@@ -151,6 +122,11 @@ export function ProjectForm() {
       }
 
       if (res.ok && data.ok) {
+        trackGAEvent('generate_lead', {
+          form_name: 'project_enquiry',
+          project_type: values.projectType,
+          page_path: window.location.pathname,
+        })
         setStatus('success')
         reset()
         return
@@ -265,8 +241,8 @@ export function ProjectForm() {
               </div>
             ) : (
               /* -------------------------------------------------------- form
-               * Production-ready: method="post" + action="/api/strategy-call"
-               * as a no-JavaScript fallback. Lead data never appears in the URL.
+- Production-ready: method="post" + action="/api/strategy-call"
+- as a no-JavaScript fallback. Lead data never appears in the URL.
                */
               <form
                 onSubmit={handleSubmit(onSubmit)}
@@ -303,7 +279,6 @@ export function ProjectForm() {
                   <input
                     id="company"
                     type="text"
-                    name="company"
                     tabIndex={-1}
                     autoComplete="off"
                     {...register('company')}
