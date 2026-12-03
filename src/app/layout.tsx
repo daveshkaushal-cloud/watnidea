@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { site } from "@/lib/siteContent";
 import ClientLayoutWrapper from "@/components/ClientLayoutWrapper";
 import { GAClickTracker } from '@/components/analytics/ga-click-tracker'
+import { WhatsAppButton } from '@/components/site/whatsapp-button'
 
 const poppins = Poppins({
   variable: "--font-geist-sans",
@@ -107,6 +108,7 @@ export default function RootLayout({
       >
         <GAClickTracker />
         <ClientLayoutWrapper>{children}</ClientLayoutWrapper>
+        <WhatsAppButton />
         <Toaster />
         <script
           type="application/ld+json"
