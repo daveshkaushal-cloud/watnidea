@@ -1,30 +1,30 @@
 'use client'
 
 /**
- * Growth Alchemy — Performance Marketing service page.
- * Custom implementation. 12 visible sections + Final CTA.
+- Growth Alchemy — Performance Marketing service page.
+- Custom implementation. 12 visible sections + Final CTA.
  *
- * Sections:
- *  S1  mint  — Hero with campaign-system visual (8-stage chain)
- *  S2  paper — Are Your Paid Campaigns Delivering Enough? (diagnostic board, 10 problems / 6 groups)
- *  S3  sand  — What Is Performance Marketing? (9-node framework)
- *  S4  paper — Performance Marketing Services (8 services / 4 groups, asymmetric)
- *  S5  white — Performance Marketing Services for Businesses (interactive goal-selector)
- *  S6  sand  — Performance Marketing for Small Businesses (7-point compact panel)
- *  S7  paper — ROI-Focused Performance Marketing Services (5-area measurement framework)
- *  S8  teal  — Performance Marketing Process (6-step campaign loop — the ONE dark section)
- *  S9  white — Why Choose watNidea? (1 featured + 5 supporting, asymmetric)
- *  S10 sand  — Advertising Solutions for Different Business Goals (interactive stage selector)
- *  S11 paper — What Makes Our Approach Different? (5 principles + framework)
- *  S12 white — FAQ (accessible accordion, 9 Q&As)
+- Sections:
+-  S1  mint  — Hero with campaign-system visual (8-stage chain)
+-  S2  paper — Are Your Paid Campaigns Delivering Enough? (diagnostic board, 10 problems / 6 groups)
+-  S3  sand  — What Is Performance Marketing? (9-node framework)
+-  S4  paper — Performance Marketing Services (8 services / 4 groups, asymmetric)
+-  S5  white — Performance Marketing Services for Businesses (interactive goal-selector)
+-  S6  sand  — Performance Marketing for Small Businesses (7-point compact panel)
+-  S7  paper — ROI-Focused Performance Marketing Services (5-area measurement framework)
+-  S8  teal  — Performance Marketing Process (6-step campaign loop — the ONE dark section)
+-  S9  white — Why Choose watNidea? (1 featured + 5 supporting, asymmetric)
+-  S10 sand  — Advertising Solutions for Different Business Goals (interactive stage selector)
+-  S11 paper — What Makes Our Approach Different? (5 principles + framework)
+-  S12 white — FAQ (accessible accordion, 9 Q&As)
  *
- * Honesty rules enforced:
- *  - NO fake revenue / ROAS / leads / conversion-rate numbers.
- *  - NO guaranteed outcomes; outcomes framed as goals or potential.
- *  - NO official Google/Meta partner claims — only that we run campaigns on those platforms.
- *  - ROI metrics presented as an educational framework, not a fake dashboard.
- *  - "Concept interface" labels on any illustrative dashboard visual.
- *  - "measurement-led" instead of "results-focused".
+- Honesty rules enforced:
+-  - NO fake revenue / ROAS / leads / conversion-rate numbers.
+-  - NO guaranteed outcomes; outcomes framed as goals or potential.
+-  - NO official Google/Meta partner claims — only that we run campaigns on those platforms.
+-  - ROI metrics presented as an educational framework, not a fake dashboard.
+-  - "Concept interface" labels on any illustrative dashboard visual.
+-  - "measurement-led" instead of "results-focused".
  */
 
 import { useState } from 'react'
@@ -53,12 +53,12 @@ const INK = '#111111'
 const RED = '#F13D32'
 
 /* ============================================================
- * S1 — Hero (mint) with campaign-system visual
- * H1: "Performance Marketing Agency for Measurable Growth"
- * Visual: 8-stage campaign chain (Audience → Message → Creative →
- *   Channel → Landing Page → Conversion Event → Measurement →
- *   Optimization). Labels only. Clearly labelled "Concept interface".
- * ============================================================ */
+- S1 — Hero (mint) with campaign-system visual
+- H1: "Performance Marketing Agency for Smarter Lead Generation"
+- Visual: 8-stage campaign chain (Audience → Message → Creative →
+-   Channel → Landing Page → Conversion Event → Measurement →
+-   Optimization). Labels only. Clearly labelled "Concept interface".
+- ============================================================ */
 const CAMPAIGN_STAGES = [
   'Audience',
   'Message',
@@ -90,29 +90,29 @@ export function GrowthHero() {
               </span>
             </Reveal>
             <Reveal delay={0.08}>
-  <h1
-    id="growth-hero-heading"
-    className="mt-6 max-w-[14ch] font-editorial text-[clamp(2.75rem,4.6vw,4.75rem)] font-medium leading-[0.96] tracking-[-0.04em] text-[#101010]"
-  >
-    A{' '}
-    <strong className="font-semibold">
-      Performance Marketing Agency
-    </strong>{' '}
-    for clearer{' '}
-    <span className="relative inline-block text-[#157468]">
-      decisions.
-      <span
-        aria-hidden
-        className="absolute -bottom-2 left-0 h-[6px] w-full rounded-full bg-[#66DFC0]"
-      />
-    </span>
-  </h1>
-</Reveal>
+              <h1
+                id="growth-hero-heading"
+                className="mt-6 max-w-[16ch] font-editorial text-[clamp(2.75rem,4.6vw,4.75rem)] font-medium leading-[0.96] tracking-[-0.04em] text-[#101010]"
+              >
+                <strong className="font-semibold">
+                  Performance Marketing Agency
+                </strong>{' '}
+                for Smarter{' '}
+                <span className="relative inline-block text-[#157468]">
+                  Lead Generation
+                  <span
+                    aria-hidden
+                    className="absolute -bottom-2 left-0 h-[6px] w-full rounded-full bg-[#66DFC0]"
+                  />
+                </span>
+              </h1>
+            </Reveal>
             <Reveal delay={0.16}>
               <p className="mt-8 max-w-xl text-base leading-relaxed text-[#5D5A54] sm:text-lg">
-                We connect strategy, creative, paid media and tracking into one
-                campaign system—so you can see what is working, understand what
-                is not and decide what to test next.
+                watNidea is a performance marketing agency using Google Ads,
+                Meta Ads, PPC management and conversion tracking to attract
+                potential customers, generate quality leads and improve campaign
+                performance.
               </p>
             </Reveal>
             <Reveal delay={0.24}>
@@ -173,10 +173,10 @@ export function GrowthHero() {
 }
 
 /* ============================================================
- * S2 — Are Your Paid Campaigns Delivering Enough? (paper, diagnostic board)
- * 10 problems grouped into 6 categories: Targeting, Creative, Campaign
- * Structure, Tracking, Budget, Optimization.
- * ============================================================ */
+- S2 — Are Your Paid Campaigns Delivering Enough? (paper, diagnostic board)
+- 10 problems grouped into 6 categories: Targeting, Creative, Campaign
+- Structure, Tracking, Budget, Optimization.
+- ============================================================ */
 const DIAGNOSTIC_GROUPS: { group: string; items: string[] }[] = [
   {
     group: 'Targeting',
@@ -317,8 +317,8 @@ export function GrowthDiagnostic() {
 }
 
 /* ============================================================
- * S3 — What Is Performance Marketing? (sand, 9-node framework)
- * ============================================================ */
+- S3 — What Is Performance Marketing? (sand, 9-node framework)
+- ============================================================ */
 const FRAMEWORK_NODES = [
   'Research',
   'Strategy',
@@ -427,9 +427,9 @@ export function GrowthWhatIs() {
 }
 
 /* ============================================================
- * S4 — Performance Marketing Services (paper, asymmetric 4-group architecture)
- * 8 services in 4 groups: Reach · Convert · Measure · Improve.
- * ============================================================ */
+- S4 — Performance Marketing Services (paper, asymmetric 4-group architecture)
+- 8 services in 4 groups: Reach · Convert · Measure · Improve.
+- ============================================================ */
 type ServiceItem = { n: string; t: string; d: string }
 type ServiceGroup = {
   group: string
@@ -526,15 +526,15 @@ export function GrowthServices() {
           </EditorialHeading>
         </Reveal>
         <Reveal delay={0.16}>
-  <p className="mt-4 max-w-2xl text-base text-[#111111] opacity-85">
-    Our{' '}
-    <strong className="font-semibold">
-      performance marketing services for businesses
-    </strong>{' '}
-    connect paid media, creative testing, conversion tracking, remarketing
-    and campaign analysis into one measurable system.
-  </p>
-</Reveal>
+          <p className="mt-4 max-w-2xl text-base text-[#111111] opacity-85">
+            Our{' '}
+            <strong className="font-semibold">
+              performance marketing services for businesses
+            </strong>{' '}
+            connect paid media, creative testing, conversion tracking, remarketing
+            and campaign analysis into one measurable system.
+          </p>
+        </Reveal>
 
         <div className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-12">
           {/* Reach — featured wide card, 2 items */}
@@ -711,10 +711,10 @@ function ServiceGroupCard({
 }
 
 /* ============================================================
- * S5 — Performance Marketing Services for Businesses (white, goal-selector)
- * 5 business objectives; selecting one changes the adjacent qualitative
- * campaign approach. No fabricated budgets or forecasts.
- * ============================================================ */
+- S5 — Performance Marketing Services for Businesses (white, goal-selector)
+- 5 business objectives; selecting one changes the adjacent qualitative
+- campaign approach. No fabricated budgets or forecasts.
+- ============================================================ */
 type Goal = {
   key: string
   title: string
@@ -913,11 +913,11 @@ export function GrowthForBusinesses() {
 }
 
 /* ============================================================
- * S6 — Performance Marketing for Small Businesses (sand, 7-point panel)
- * Compact feature panel focused on careful budgeting, gradual testing,
- * understandable measurement. Acknowledges suitability depends on goals,
- * offer, budget, readiness.
- * ============================================================ */
+- S6 — Performance Marketing for Small Businesses (sand, 7-point panel)
+- Compact feature panel focused on careful budgeting, gradual testing,
+- understandable measurement. Acknowledges suitability depends on goals,
+- offer, budget, readiness.
+- ============================================================ */
 const SMALL_BIZ_POINTS = [
   'Start with a clear offer — paid ads amplify what already works; they don&rsquo;t fix a weak one.',
   'Begin with a focused budget — test one or two channels before spreading spend.',
@@ -1008,9 +1008,9 @@ export function GrowthForSmallBiz() {
 }
 
 /* ============================================================
- * S7 — ROI-Focused Performance Marketing Services (paper, 5-area framework)
- * Educational measurement framework, not a fake dashboard.
- * ============================================================ */
+- S7 — ROI-Focused Performance Marketing Services (paper, 5-area framework)
+- Educational measurement framework, not a fake dashboard.
+- ============================================================ */
 const ROI_AREAS = [
   {
     n: '01',
@@ -1123,10 +1123,10 @@ export function GrowthRoi() {
 }
 
 /* ============================================================
- * S8 — Performance Marketing Process (teal — the ONE dark section)
- * 6 steps as a measurable campaign loop. Step 6 (Optimization) feeds back
- * to step 2 (Strategy) and step 3 (Creative).
- * ============================================================ */
+- S8 — Performance Marketing Process (teal — the ONE dark section)
+- 6 steps as a measurable campaign loop. Step 6 (Optimization) feeds back
+- to step 2 (Strategy) and step 3 (Creative).
+- ============================================================ */
 const PROCESS_STEPS = [
   {
     n: '1',
@@ -1242,9 +1242,9 @@ export function GrowthProcess() {
 }
 
 /* ============================================================
- * S9 — Why Choose watNidea? (white, asymmetric grid)
- * 1 featured + 5 supporting. No generic checkmarks/trophies/partner badges.
- * ============================================================ */
+- S9 — Why Choose watNidea? (white, asymmetric grid)
+- 1 featured + 5 supporting. No generic checkmarks/trophies/partner badges.
+- ============================================================ */
 const WHY_REASONS = [
   {
     t: 'Strategy Before Spending',
@@ -1347,10 +1347,10 @@ export function GrowthWhyChoose() {
 }
 
 /* ============================================================
- * S10 — Advertising Solutions for Different Business Goals (sand, stage selector)
- * 6 categories. Interactive selector — selecting a stage shows the
- * relevant approach. No invented sample campaign results.
- * ============================================================ */
+- S10 — Advertising Solutions for Different Business Goals (sand, stage selector)
+- 6 categories. Interactive selector — selecting a stage shows the
+- relevant approach. No invented sample campaign results.
+- ============================================================ */
 type Stage = {
   key: string
   title: string
@@ -1505,9 +1505,9 @@ export function GrowthStages() {
 }
 
 /* ============================================================
- * S11 — What Makes Our Approach Different? (paper, 5 principles)
- * Visual "right audience, right message, right stage" framework.
- * ============================================================ */
+- S11 — What Makes Our Approach Different? (paper, 5 principles)
+- Visual "right audience, right message, right stage" framework.
+- ============================================================ */
 const PRINCIPLES = [
   {
     n: '01',
@@ -1631,9 +1631,9 @@ export function GrowthApproach() {
 }
 
 /* ============================================================
- * S12 — FAQ (white, accessible accordion)
- * 9 honest Q&As. FAQPage structured data is added in page.tsx.
- * ============================================================ */
+- S12 — FAQ (white, accessible accordion)
+- 9 honest Q&As. FAQPage structured data is added in page.tsx.
+- ============================================================ */
 export function GrowthFaq() {
   return (
     <Section surface="white" ariaLabelledBy="growth-faq-heading" className="lg:!py-16">
